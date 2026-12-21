@@ -1,0 +1,170 @@
+/* =========================================================
+   IRIS & INK · web presentation layer
+   Active only when effects.js adds .fx to <html>.
+   The PDF render (?print=1) and slide previews (?slide=N) never get .fx,
+   so the printed deck is untouched.
+   ========================================================= */
+
+/* ---------- stage: one slide at a time, scaled to the window ---------- */
+html.fx, html.fx body { height: 100%; overflow: hidden; background: #070707; }
+html.fx.fine, html.fx.fine * { cursor: none !important; }
+html.fx .slide {
+  position: fixed; left: 50%; top: 50%; margin: 0; box-shadow: none;
+  transform: translate(-50%, -50%) scale(var(--s, 1));
+  visibility: hidden; z-index: 1;
+}
+html.fx .slide.cur  { visibility: visible; z-index: 3; }
+html.fx .slide.prev { visibility: visible; z-index: 2; }
+
+/* iris transition: the new slide opens from the centre like an iris */
+html.fx .slide.enter { animation: ii-iris 1.3s cubic-bezier(.75, 0, .2, 1) both; }
+html.fx .slide.leave { animation: ii-recede 1.3s cubic-bezier(.75, 0, .2, 1) both; }
+@keyframes ii-iris   { from { clip-path: circle(0% at 50% 50%); } to { clip-path: circle(75% at 50% 50%); } }
+@keyframes ii-recede { to { transform: translate(-50%, -50%) scale(calc(var(--s, 1) * .94)); filter: brightness(.4); } }
+.ii-ring {
+  position: fixed; left: 50%; top: 50%; z-index: 40; pointer-events: none; border-radius: 50%;
+  width: 150vmax; height: 150vmax; margin: -75vmax 0 0 -75vmax;
+  border: 1px solid rgba(201, 174, 130, .9); box-shadow: 0 0 40px rgba(201, 174, 130, .25), inset 0 0 40px rgba(201, 174, 130, .15);
+  transform: scale(0); opacity: 0;
+}
+.ii-ring.go { animation: ii-ring 1.3s cubic-bezier(.75, 0, .2, 1) both; }
+@keyframes ii-ring { 0% { transform: scale(0); opacity: 1; } 80% { opacity: .9; } 100% { transform: scale(1); opacity: 0; } }
+
+/* ---------- reveals: soft focus to sharp ---------- */
+html.fx .slide .rv {
+  opacity: 0; transform: translateY(18px); filter: blur(8px);
+  transition: opacity 1.1s ease, transform 1.3s cubic-bezier(.2, .7, .2, 1), filter 1.1s ease;
+  transition-delay: var(--d, 0s);
+}
+html.fx .slide.in .rv { opacity: 1; transform: none; filter: blur(0); }
+
+/* calligraphy writes itself, left to right, like a pen stroke */
+html.fx .slide .script {
+  clip-path: inset(-45% 101% -45% -12%);
+  transition: clip-path 2s cubic-bezier(.55, 0, .25, 1) var(--sd, .5s), opacity 1.1s ease var(--d, 0s), transform 1.3s cubic-bezier(.2,.7,.2,1) var(--d, 0s), filter 1.1s ease var(--d, 0s);
+}
+html.fx .slide.in .script { clip-path: inset(-45% -12% -45% -12%); }
+
+/* hairlines draw in */
+html.fx .slide .hair { transform: scaleX(0); transform-origin: left; transition: transform 1.4s cubic-bezier(.6, 0, .2, 1) var(--d, .8s); }
+html.fx .slide.in .hair { transform: scaleX(1); }
+html.fx .slide .vr { transform: scaleY(0); transform-origin: top; transition: transform 1.6s cubic-bezier(.6, 0, .2, 1) .7s; }
+html.fx .slide.in .vr { transform: scaleY(1); }
+html.fx .slide .frame, html.fx .slide .frame2 { opacity: 0; transform: scale(1.015); transition: opacity 1.6s ease .4s, transform 2s cubic-bezier(.2,.7,.2,1) .4s; }
+html.fx .slide.in .frame, html.fx .slide.in .frame2 { opacity: 1; transform: none; }
+
+/* lists arrive one row at a time */
+html.fx .slide .list li, html.fx .slide .dec li, html.fx .slide .index > div, html.fx .slide .menu > div, html.fx .slide .hue, html.fx .slide .grid6 .p, html.fx .slide .tl > div, html.fx .slide .three > div, html.fx .slide .facts .fact {
+  opacity: 0; transform: translateY(12px);
+  transition: opacity .9s ease var(--ld, .6s), transform 1.1s cubic-bezier(.2, .7, .2, 1) var(--ld, .6s);
+}
+html.fx .slide.in .list li, html.fx .slide.in .dec li, html.fx .slide.in .index > div, html.fx .slide.in .menu > div, html.fx .slide.in .hue, html.fx .slide.in .grid6 .p, html.fx .slide.in .tl > div, html.fx .slide.in .three > div, html.fx .slide.in .facts .fact { opacity: 1; transform: none; }
+
+/* colour swatches lift on hover */
+html.fx .hue .sw { transition: transform .5s cubic-bezier(.2, .7, .2, 1), box-shadow .5s ease; }
+html.fx .hue:hover .sw { transform: translateY(-8px); box-shadow: inset 0 -40px 50px -30px rgba(0,0,0,.25), 0 22px 30px -16px rgba(0,0,0,.45); }
+
+/* UX line icons draw themselves */
+html.fx .slide.ux .p svg * { stroke-dasharray: 1; stroke-dashoffset: 1; fill-opacity: 0; transition: stroke-dashoffset 1.8s cubic-bezier(.6, 0, .2, 1) var(--ld, .8s), fill-opacity .8s ease calc(var(--ld, .8s) + 1.2s); }
+html.fx .slide.ux.in .p svg * { stroke-dashoffset: 0; fill-opacity: 1; }
+
+/* process: the line travels, the steps light up */
+html.fx .slide.process .tl::before { transform: scaleX(0); transform-origin: left; transition: transform 2.4s cubic-bezier(.6, 0, .2, 1) .7s; }
+html.fx .slide.process.in .tl::before { transform: scaleX(1); }
+html.fx .slide.process .tl .c { transition: background .6s ease, color .6s ease, box-shadow .6s ease; }
+html.fx .slide.process .tl > div:hover .c { background: var(--gold); color: #fff; box-shadow: 0 0 0 6px rgba(168,135,90,.15); }
+
+/* ---------- demo slides ---------- */
+html.fx .slide.demo .stage { opacity: 0; transform: translateX(70px); transition: opacity 1.2s ease .5s, transform 1.6s cubic-bezier(.2, .7, .2, 1) .5s; }
+html.fx .slide.demo.in .stage { opacity: 1; transform: none; }
+html.fx .rig { animation: none; transform: rotateY(calc(-9deg + var(--px, 0) * 10deg)) rotateX(calc(3deg - var(--py, 0) * 7deg)); transition: transform .9s cubic-bezier(.2, .7, .2, 1); }
+html.fx .phone { opacity: 0; scale: .94; translate: calc(var(--px, 0) * -18px) calc(var(--py, 0) * -14px + 30px); transition: opacity 1s ease 1.1s, scale 1.2s cubic-bezier(.2, .7, .2, 1) 1.1s, translate .9s cubic-bezier(.2, .7, .2, 1); }
+html.fx .slide.in .phone { opacity: 1; scale: 1; translate: calc(var(--px, 0) * -18px) calc(var(--py, 0) * -14px); }
+html.fx .slide.in .shero .ph { animation: kb 16s ease-in-out infinite alternate; }
+
+html.fx .mark { opacity: 0; scale: .3; transition: opacity .5s ease var(--md, 1.6s), scale .7s cubic-bezier(.3, 1.7, .5, 1) var(--md, 1.6s), box-shadow .4s ease, background .4s ease; }
+html.fx .slide.in .mark { opacity: 1; scale: 1; animation: pulse 2.6s ease-in-out infinite calc(var(--md, 1.6s) + .8s); }
+html.fx .slide.demo.focus .dec li { opacity: .32; transition-delay: 0s; transition-duration: .35s; }
+html.fx .slide.demo.focus .dec li.hl { opacity: 1; }
+html.fx .slide.demo .dec li { position: relative; }
+html.fx .slide.demo .dec li::before { content: ""; position: absolute; left: -16px; top: 10px; bottom: 10px; width: 1px; background: var(--gold); transform: scaleY(0); transition: transform .4s ease; }
+html.fx .slide.demo .dec li.hl::before { transform: scaleY(1); }
+html.fx .mark.hl { scale: 1.55 !important; transition-delay: 0s !important; background: #c9ae82; box-shadow: 0 0 0 7px rgba(201,174,130,.28), 0 0 26px rgba(201,174,130,.65); animation: none !important; }
+html.fx .slide.demo.focus .mark:not(.hl) { opacity: .35; transition-delay: 0s; }
+
+.ii-tip {
+  position: fixed; z-index: 60; pointer-events: none; max-width: 240px; padding: 12px 15px 13px;
+  background: rgba(250, 247, 241, .97); color: #111; border: 1px solid rgba(168,135,90,.55);
+  box-shadow: 0 18px 40px -12px rgba(0,0,0,.45); font-family: "Gill Sans MT", "Jost", "Gill Sans", sans-serif;
+  opacity: 0; transform: translateY(6px); transition: opacity .3s ease, transform .3s ease;
+}
+.ii-tip.on { opacity: 1; transform: none; }
+.ii-tip b { display: block; font-family: "Bodoni MT", "Bodoni Moda", serif; font-weight: 400; font-size: 17px; margin-bottom: 4px; }
+.ii-tip span { font-size: 12.5px; line-height: 1.45; color: #5b564e; }
+.ii-tip i { font-style: normal; font-size: 9.5px; letter-spacing: .35em; text-transform: uppercase; color: #A8875A; display: block; margin-bottom: 6px; }
+
+/* contact: details are live links on the web */
+html.fx .person .ln { transition: color .3s ease; }
+html.fx .person .ln[data-href] { background: linear-gradient(#A8875A, #A8875A) no-repeat 100% 100% / 0 1px; transition: background-size .5s ease, color .3s ease; display: inline-block; }
+html.fx .person .ln[data-href]:hover { background-size: 100% 1px; background-position: 0 100%; color: #111; }
+
+/* ---------- ambient light on dark slides ---------- */
+html.fx .slide.dark::after, html.fx .slide.cover::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 5;
+  background: radial-gradient(460px circle at var(--lx, 50%) var(--ly, 50%), rgba(201, 174, 130, .085), transparent 62%);
+  transition: opacity .6s ease;
+}
+
+/* ---------- film grain ---------- */
+.ii-grain {
+  position: fixed; inset: -50%; z-index: 45; pointer-events: none; opacity: .055;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 1.1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation: ii-grain 1.2s steps(6) infinite;
+}
+@keyframes ii-grain { 0% { transform: translate(0, 0); } 20% { transform: translate(-3%, 2%); } 40% { transform: translate(2%, -3%); } 60% { transform: translate(-2%, -1%); } 80% { transform: translate(3%, 3%); } 100% { transform: translate(0, 0); } }
+
+/* ---------- cursor ---------- */
+.ii-dot, .ii-cring { position: fixed; left: 0; top: 0; z-index: 90; pointer-events: none; border-radius: 50%; }
+.ii-dot { width: 6px; height: 6px; margin: -3px 0 0 -3px; background: #C9AE82; }
+.ii-cring { width: 36px; height: 36px; margin: -18px 0 0 -18px; border: 1px solid rgba(201, 174, 130, .75); transition: width .35s ease, height .35s ease, margin .35s ease, background .35s ease, border-color .35s ease; }
+.ii-cring.hot { width: 64px; height: 64px; margin: -32px 0 0 -32px; background: rgba(201, 174, 130, .1); border-color: rgba(201, 174, 130, .95); }
+.ii-cring.down { width: 26px; height: 26px; margin: -13px 0 0 -13px; }
+html:not(.fine) .ii-dot, html:not(.fine) .ii-cring { display: none; }
+
+/* ---------- HUD ---------- */
+.ii-hud { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 70; display: flex; align-items: center; gap: 18px;
+  font-family: "Gill Sans MT", "Jost", "Gill Sans", sans-serif; font-size: 10.5px; letter-spacing: .38em; color: rgba(244, 239, 230, .85); transition: opacity .6s ease, color .6s ease; }
+.ii-hud.light { color: rgba(17, 17, 17, .7); }
+.ii-hud.idle { opacity: 0; }
+.ii-hud button { background: none; border: 0; color: inherit; font: inherit; padding: 6px; display: flex; }
+.ii-hud svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1; }
+.ii-bar { width: 140px; height: 1px; background: currentColor; opacity: .35; position: relative; }
+.ii-bar i { position: absolute; left: 0; top: -0.5px; height: 2px; background: #A8875A; width: 0; transition: width 1.2s cubic-bezier(.6, 0, .2, 1); opacity: 1; }
+.ii-hud .ii-bar { opacity: 1; background: rgba(140, 133, 122, .45); }
+.ii-count { min-width: 74px; text-align: center; }
+.ii-hint { position: fixed; left: 50%; bottom: 52px; transform: translateX(-50%); z-index: 70; font-family: "Gill Sans MT", "Jost", "Gill Sans", sans-serif; font-size: 9.5px; letter-spacing: .4em; text-transform: uppercase; color: rgba(201, 174, 130, .9); opacity: 0; transition: opacity 1s ease; pointer-events: none; white-space: nowrap; }
+.ii-hint.on { opacity: 1; }
+
+/* ---------- intro ---------- */
+.ii-intro { position: fixed; inset: 0; z-index: 100; background: radial-gradient(70% 90% at 50% 45%, #1d1b18 0%, #0a0a0a 70%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; transition: opacity 1.1s ease; }
+.ii-intro.out { opacity: 0; pointer-events: none; }
+.ii-intro svg { width: 150px; height: 150px; overflow: visible; }
+.ii-intro .ring { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ii-draw 1.8s cubic-bezier(.6, 0, .2, 1) .2s forwards; }
+.ii-intro .ring2 { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ii-draw 1.6s cubic-bezier(.6, 0, .2, 1) .6s forwards; }
+.ii-intro .amp { opacity: 0; filter: blur(6px); animation: ii-fade 1.2s ease 1.1s forwards; }
+.ii-intro .drop { opacity: 0; transform: translateY(-14px); animation: ii-drop 1s cubic-bezier(.5, 0, .3, 1.4) 1.8s forwards; }
+.ii-intro .wm { font-family: "Perpetua Titling MT", "Cormorant Garamond", "Bodoni MT", serif; font-size: 15px; letter-spacing: .6em; margin-right: -.6em; color: #cfc6b6; opacity: 0; animation: ii-fade 1.2s ease 2s forwards; }
+@keyframes ii-draw { to { stroke-dashoffset: 0; } }
+@keyframes ii-fade { to { opacity: 1; filter: blur(0); } }
+@keyframes ii-drop { 0% { opacity: 0; transform: translateY(-14px); } 40% { opacity: 1; } 100% { opacity: 1; transform: translateY(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  html.fx *, html.fx *::before, html.fx *::after, html.m *, html.m *::before, html.m *::after, .ii-intro * { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; transition-delay: 0s !important; }
+  .ii-grain { display: none; }
+}
+@media print { .ii-grain, .ii-hud, .ii-dot, .ii-cring, .ii-intro, .ii-tip, .ii-ring, .ii-hint { display: none !important; } }
+
+/* test mode (?still): show every element in its final state */
+html.fx.still *, html.fx.still *::before, html.fx.still *::after, html.m.still *, html.m.still *::before, html.m.still *::after { transition: none !important; animation: none !important; }
+html.fx.still .ii-grain { display: none; }
+
